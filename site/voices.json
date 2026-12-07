@@ -1,0 +1,391 @@
+{
+ "elves": {
+  "jingles": {
+   "name": "Jingles",
+   "voice": "Peanut (ElevenLabs library)"
+  },
+  "grumbles": {
+   "name": "Grumbles",
+   "voice": "Wendell (ElevenLabs library)"
+  },
+  "twinkle": {
+   "name": "Twinkle",
+   "voice": "Minnie (ElevenLabs library)"
+  },
+  "noodle": {
+   "name": "Noodle",
+   "voice": "Quibble (ElevenLabs library)"
+  }
+ },
+ "lines": [
+  {
+   "id": "jingles_01_hole",
+   "elf": "jingles",
+   "cat": "hole",
+   "target": null,
+   "text": "Nothing but hole! I'm in a dark wooden box, and honestly? Better than the toy shop.",
+   "file": "audio/jingles_01_hole.mp3",
+   "dur": 6.3
+  },
+  {
+   "id": "jingles_02_hole",
+   "elf": "jingles",
+   "cat": "hole",
+   "target": null,
+   "text": "Three points! Somebody tell the union I want hazard pay.",
+   "file": "audio/jingles_02_hole.mp3",
+   "dur": 4.34
+  },
+  {
+   "id": "jingles_03_wood",
+   "elf": "jingles",
+   "cat": "wood",
+   "target": null,
+   "text": "One point. I'm lying on plywood in the snow. That's my whole career in one picture.",
+   "file": "audio/jingles_03_wood.mp3",
+   "dur": 6.69
+  },
+  {
+   "id": "jingles_04_short",
+   "elf": "jingles",
+   "cat": "short",
+   "target": null,
+   "text": "Short! I landed in the yellow snow. Rudolph, we need to talk.",
+   "file": "audio/jingles_04_short.mp3",
+   "dur": 5.04
+  },
+  {
+   "id": "jingles_05_airmail",
+   "elf": "jingles",
+   "cat": "airmail",
+   "target": null,
+   "text": "Airmail! I'm in the neighbor's yard, and their dog is looking at me like I'm a chew toy.",
+   "file": "audio/jingles_05_airmail.mp3",
+   "dur": 5.43
+  },
+  {
+   "id": "jingles_06_wide",
+   "elf": "jingles",
+   "cat": "wide",
+   "target": null,
+   "text": "Wide left! You threw me like you were mad at me personally.",
+   "file": "audio/jingles_06_wide.mp3",
+   "dur": 4.21
+  },
+  {
+   "id": "jingles_07_missgold",
+   "elf": "jingles",
+   "cat": "missgold",
+   "target": null,
+   "text": "You missed the gold! It was right there! It was gold! It was shiny!",
+   "file": "audio/jingles_07_missgold.mp3",
+   "dur": 5.64
+  },
+  {
+   "id": "jingles_08_pickup",
+   "elf": "jingles",
+   "cat": "pickup",
+   "target": null,
+   "text": "Put me down! I paint ornaments! I am not a beanbag!",
+   "file": "audio/jingles_08_pickup.mp3",
+   "dur": 4.55
+  },
+  {
+   "id": "jingles_09_heckle",
+   "elf": "jingles",
+   "cat": "heckle",
+   "target": "santa",
+   "text": "Hey Santa! Nice aim! No wonder half the chimneys get the wrong presents!",
+   "file": "audio/jingles_09_heckle.mp3",
+   "dur": 5.22
+  },
+  {
+   "id": "jingles_10_win",
+   "elf": "jingles",
+   "cat": "win",
+   "target": null,
+   "text": "Santa and Mrs. Claus win! The reindeer are walking home!",
+   "file": "audio/jingles_10_win.mp3",
+   "dur": 4.68
+  },
+  {
+   "id": "grumbles_01_hole",
+   "elf": "grumbles",
+   "cat": "hole",
+   "target": null,
+   "text": "In the hole. Great. Now somebody get me out. There's a squirrel down here, and he wants my hat.",
+   "file": "audio/grumbles_01_hole.mp3",
+   "dur": 6.37
+  },
+  {
+   "id": "grumbles_02_wood",
+   "elf": "grumbles",
+   "cat": "wood",
+   "target": null,
+   "text": "On the wood. One point. I've got splinters in places the naughty list doesn't cover.",
+   "file": "audio/grumbles_02_wood.mp3",
+   "dur": 5.36
+  },
+  {
+   "id": "grumbles_03_short",
+   "elf": "grumbles",
+   "cat": "short",
+   "target": null,
+   "text": "Short. I've seen reindeer throw farther, and they don't have thumbs.",
+   "file": "audio/grumbles_03_short.mp3",
+   "dur": 4.57
+  },
+  {
+   "id": "grumbles_04_airmail",
+   "elf": "grumbles",
+   "cat": "airmail",
+   "target": null,
+   "text": "Airmail. Over the board, over the fence, and into a frozen birdbath. Thanks a lot.",
+   "file": "audio/grumbles_04_airmail.mp3",
+   "dur": 5.85
+  },
+  {
+   "id": "grumbles_05_wide",
+   "elf": "grumbles",
+   "cat": "wide",
+   "target": null,
+   "text": "Wide. The board is over there. Big wooden thing. Has a hole in it. You can't miss it. You missed it.",
+   "file": "audio/grumbles_05_wide.mp3",
+   "dur": 6.9
+  },
+  {
+   "id": "grumbles_06_missgold",
+   "elf": "grumbles",
+   "cat": "missgold",
+   "target": null,
+   "text": "Missed the gold again. My grandma catches that needle, and she's a lawn ornament.",
+   "file": "audio/grumbles_06_missgold.mp3",
+   "dur": 5.02
+  },
+  {
+   "id": "grumbles_07_heckle",
+   "elf": "grumbles",
+   "cat": "heckle",
+   "target": "blitzen",
+   "text": "Hey Blitzen! You throw like you've got hooves! Oh wait. You do!",
+   "file": "audio/grumbles_07_heckle.mp3",
+   "dur": 4.55
+  },
+  {
+   "id": "grumbles_08_heckle",
+   "elf": "grumbles",
+   "cat": "heckle",
+   "target": "mrs",
+   "text": "Mrs. Claus, I love your cookies, but you throw like you're feeding ducks.",
+   "file": "audio/grumbles_08_heckle.mp3",
+   "dur": 4.68
+  },
+  {
+   "id": "grumbles_09_pickup",
+   "elf": "grumbles",
+   "cat": "pickup",
+   "target": null,
+   "text": "Three hundred years of making toys, and this is my retirement plan.",
+   "file": "audio/grumbles_09_pickup.mp3",
+   "dur": 5.12
+  },
+  {
+   "id": "grumbles_10_lose",
+   "elf": "grumbles",
+   "cat": "lose",
+   "target": null,
+   "text": "The reindeer won. Great. Now they're gonna be insufferable all the way to New Year's.",
+   "file": "audio/grumbles_10_lose.mp3",
+   "dur": 4.94
+  },
+  {
+   "id": "twinkle_01_hole",
+   "elf": "twinkle",
+   "cat": "hole",
+   "target": null,
+   "text": "Hole in one! I mean, hole for three! Whatever, I'm a legend!",
+   "file": "audio/twinkle_01_hole.mp3",
+   "dur": 6.32
+  },
+  {
+   "id": "twinkle_02_wood",
+   "elf": "twinkle",
+   "cat": "wood",
+   "target": null,
+   "text": "I'm on the board! Hi Mom! I'm worth a point!",
+   "file": "audio/twinkle_02_wood.mp3",
+   "dur": 3.63
+  },
+  {
+   "id": "twinkle_03_short",
+   "elf": "twinkle",
+   "cat": "short",
+   "target": null,
+   "text": "Short! I'm face down in the snow, and I can't feel my jingle bells!",
+   "file": "audio/twinkle_03_short.mp3",
+   "dur": 4.7
+  },
+  {
+   "id": "twinkle_04_airmail",
+   "elf": "twinkle",
+   "cat": "airmail",
+   "target": null,
+   "text": "Wheee! Oh no. Oh no no no, that's the greenhouse!",
+   "file": "audio/twinkle_04_airmail.mp3",
+   "dur": 4.7
+  },
+  {
+   "id": "twinkle_05_wide",
+   "elf": "twinkle",
+   "cat": "wide",
+   "target": null,
+   "text": "Wide right! I'm in the bushes with three frisbees and a very confused raccoon.",
+   "file": "audio/twinkle_05_wide.mp3",
+   "dur": 5.72
+  },
+  {
+   "id": "twinkle_06_missgold",
+   "elf": "twinkle",
+   "cat": "missgold",
+   "target": null,
+   "text": "The gold was the size of a candy cane! A tiny candy cane! And you still missed it!",
+   "file": "audio/twinkle_06_missgold.mp3",
+   "dur": 6.22
+  },
+  {
+   "id": "twinkle_07_heckle",
+   "elf": "twinkle",
+   "cat": "heckle",
+   "target": "rudolph",
+   "text": "Hey Rudolph! Your nose isn't glowing. You're just blushing at that throw!",
+   "file": "audio/twinkle_07_heckle.mp3",
+   "dur": 4.78
+  },
+  {
+   "id": "twinkle_08_moon",
+   "elf": "twinkle",
+   "cat": "moon",
+   "target": "reindeer",
+   "text": "This one's for the reindeer! Full moon tonight, boys!",
+   "file": "audio/twinkle_08_moon.mp3",
+   "dur": 3.76
+  },
+  {
+   "id": "twinkle_09_pickup",
+   "elf": "twinkle",
+   "cat": "pickup",
+   "target": null,
+   "text": "Wait, wait, wait! I just did my hair!",
+   "file": "audio/twinkle_09_pickup.mp3",
+   "dur": 3.13
+  },
+  {
+   "id": "twinkle_10_skunkwin",
+   "elf": "twinkle",
+   "cat": "skunkwin",
+   "target": null,
+   "text": "Skunk! Eleven to nothing! Somebody check on the reindeer, they're crying into the hay!",
+   "file": "audio/twinkle_10_skunkwin.mp3",
+   "dur": 5.96
+  },
+  {
+   "id": "noodle_01_hole",
+   "elf": "noodle",
+   "cat": "hole",
+   "target": null,
+   "text": "Down the hatch! Three points, and I only lost one shoe!",
+   "file": "audio/noodle_01_hole.mp3",
+   "dur": 4.21
+  },
+  {
+   "id": "noodle_02_wood",
+   "elf": "noodle",
+   "cat": "wood",
+   "target": null,
+   "text": "I stuck the landing! On my face! But I stuck it!",
+   "file": "audio/noodle_02_wood.mp3",
+   "dur": 4.1
+  },
+  {
+   "id": "noodle_03_short",
+   "elf": "noodle",
+   "cat": "short",
+   "target": null,
+   "text": "Short! I'm a snow angel now. A sad, sad snow angel.",
+   "file": "audio/noodle_03_short.mp3",
+   "dur": 5.22
+  },
+  {
+   "id": "noodle_04_airmail",
+   "elf": "noodle",
+   "cat": "airmail",
+   "target": null,
+   "text": "Airmail! Somebody call North Pole air traffic control!",
+   "file": "audio/noodle_04_airmail.mp3",
+   "dur": 3.94
+  },
+  {
+   "id": "noodle_05_wide",
+   "elf": "noodle",
+   "cat": "wide",
+   "target": null,
+   "text": "Wide! I flew past that board like it owed me money!",
+   "file": "audio/noodle_05_wide.mp3",
+   "dur": 3.4
+  },
+  {
+   "id": "noodle_06_missgold",
+   "elf": "noodle",
+   "cat": "missgold",
+   "target": null,
+   "text": "Missed the gold! I've been tossed better by a snowblower!",
+   "file": "audio/noodle_06_missgold.mp3",
+   "dur": 3.81
+  },
+  {
+   "id": "noodle_07_moon",
+   "elf": "noodle",
+   "cat": "moon",
+   "target": "blitzen",
+   "text": "Mooning the yard! Get a good look, Blitzen! That's what winning looks like!",
+   "file": "audio/noodle_07_moon.mp3",
+   "dur": 6.01
+  },
+  {
+   "id": "noodle_08_heckle",
+   "elf": "noodle",
+   "cat": "heckle",
+   "target": "santa",
+   "text": "Hey Santa! Lay off the cookies! The sleigh's been filing complaints!",
+   "file": "audio/noodle_08_heckle.mp3",
+   "dur": 4.39
+  },
+  {
+   "id": "noodle_09_heckle",
+   "elf": "noodle",
+   "cat": "heckle",
+   "target": "reindeer",
+   "text": "Hey reindeer! Nice throw! Do you guys practice, or is that a gift?",
+   "file": "audio/noodle_09_heckle.mp3",
+   "dur": 4.81
+  },
+  {
+   "id": "noodle_10_skunklose",
+   "elf": "noodle",
+   "cat": "skunklose",
+   "target": null,
+   "text": "Skunked by reindeer! Eleven to nothing! They don't even have hands!",
+   "file": "audio/noodle_10_skunklose.mp3",
+   "dur": 5.17
+  },
+  {
+   "id": "noodle_11_welcome",
+   "elf": "noodle",
+   "cat": "welcome",
+   "target": null,
+   "text": "Welcome to Elf Cornhole! The only game where the beanbags talk back!",
+   "file": "audio/noodle_11_welcome.mp3",
+   "dur": 4.78
+  }
+ ]
+}
