@@ -1,10 +1,18 @@
-// Render build step: turns the base64 voice bundles into site/audio/*.mp3.
+// Render build step: unpacks base64 voice clips and character sprites.
 const fs = require('fs'), path = require('path');
-const src = path.join(__dirname, '..', 'audio-src'), out = path.join(__dirname, '..', 'site', 'audio');
-fs.mkdirSync(out, { recursive: true });
-let n = 0;
-for (const f of fs.readdirSync(src).filter(f => f.endsWith('.json'))) {
-  const clips = JSON.parse(fs.readFileSync(path.join(src, f), 'utf8'));
-  for (const [id, b64] of Object.entries(clips)) { fs.writeFileSync(path.join(out, id + '.mp3'), Buffer.from(b64, 'base64')); n++; }
+function unpack(srcFile, outDir, ext) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const clips = JSON.parse(fs.readFileSync(srcFile, 'utf8'));
+  let n = 0;
+  for (const [id, b64] of Object.entries(clips)) {
+    fs.writeFileSync(path.join(outDir, id + ext), Buffer.from(b64, 'base64'));
+    n++;
+  }
+  console.log('wrote', n, ext, 'files to', outDir);
 }
-console.log('wrote', n, 'voice clips');
+const root = path.join(__dirname, '..');
+for (const f of fs.readdirSync(path.join(root, 'audio-src')).filter(x => x.endsWith('.json'))) {
+  unpack(path.join(root, 'audio-src', f), path.join(root, 'site', 'audio'), '.mp3');
+}
+const sprites = path.join(root, 'sprite-src', 'sprites.json');
+if (fs.existsSync(sprites)) unpack(sprites, path.join(root, 'site', 'sprites'), '.webp');

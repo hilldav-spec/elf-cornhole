@@ -5,45 +5,48 @@
 /* ---------------- Rules (pure, testable) ---------------- */
 const G = {
   BOARD_FRONT: 24, BOARD_BACK: 28, HALF_W: 1, HOLE_Z: 27.25, HOLE_R: 0.25, CAPTURE_R: 0.2,
-  FRONT_H: 0.25, BACK_H: 1.0, AIM_SPAN: 3.5, Z_MIN: 22, Z_SPAN: 9,
+  FRONT_H: 0.25, BACK_H: 1.0, AIM_SPAN: 2.4, Z_MIN: 22, Z_SPAN: 9,
 };
 G.P_GOLD = ((G.HOLE_Z - G.Z_MIN) / G.Z_SPAN) * 2 - 1; // power-meter value that lands on the hole
+G.A_GOLD = 0; // aim center is the hole
 const ARC_NAMES = ['flat', 'medium', 'lob'];
-const ARC_SLIDE = [[0.8, 1.5], [0.4, 0.9], [0.12, 0.4]];
+const ARC_GLYPH = ['—', '⌒', '︶'];
 const ARC_APEX = [3.5, 6.5, 10];
 
 function surfaceY(z) { return G.FRONT_H + (G.BACK_H - G.FRONT_H) * (z - G.BOARD_FRONT) / (G.BOARD_BACK - G.BOARD_FRONT); }
 function onBoard(x, z) { return Math.abs(x) <= G.HALF_W && z >= G.BOARD_FRONT && z <= G.BOARD_BACK; }
 
+function goldWidths() {
+  return { gA: G.CAPTURE_R / G.AIM_SPAN, gP: G.CAPTURE_R / (G.Z_SPAN / 2) };
+}
 function difficulty(maxScore) {
   const m = Math.max(0, Math.min(25, maxScore));
-  return { speed: 0.6 + 0.02 * m, gold: Math.max(0.05, 0.075 - 0.0015 * m) };
+  return { speed: 0.72 + 0.03 * m, ...goldWidths() };
 }
-function aimGoldFor(stance) { return Math.max(-0.6, Math.min(0.6, -stance / G.AIM_SPAN)); }
-function aimGoldWidth(gold, aGold) { return gold * (1 - 0.35 * Math.min(1, Math.abs(aGold) / 0.45)); }
+function aimGoldFor() { return G.A_GOLD; }
+function needleToWorld(a, p) {
+  return { x: a * G.AIM_SPAN, z: G.Z_MIN + (p + 1) / 2 * G.Z_SPAN };
+}
+function gradeNeedle(v, gold, g) {
+  const d = Math.abs(v - gold);
+  return d <= g ? 'PERFECT' : d <= g * 2.2 ? 'CLOSE' : 'OFF';
+}
 
-/* Resolve one toss. a, p are needle values in [-1,1]. rng() in [0,1). */
+/* Resolve one toss. a, p are needle values in [-1,1]. Landing equals the needles; gold is the hole. No hidden scatter. */
 function resolveThrow(o) {
-  const rng = o.rng || Math.random;
-  const inA = Math.abs(o.a - o.aGold) <= o.gA;
-  const inP = Math.abs(o.p - o.pGold) <= o.gP;
-  let x = o.stance + o.a * G.AIM_SPAN;
-  let z = G.Z_MIN + (o.p + 1) / 2 * G.Z_SPAN;
-  if (inA) x = (rng() - 0.5) * 0.2;
-  else x += (rng() - 0.5) * 0.08 * (o.arc + 1);
-  if (inP) z = G.HOLE_Z + (rng() - 0.5) * 0.24;
+  const aGold = o.aGold != null ? o.aGold : G.A_GOLD;
+  const pGold = o.pGold != null ? o.pGold : G.P_GOLD;
+  const inA = Math.abs(o.a - aGold) <= o.gA;
+  const inP = Math.abs(o.p - pGold) <= o.gP;
+  let { x, z } = needleToWorld(o.a, o.p);
+  if (inA && inP) { x = 0; z = G.HOLE_Z; }
   const out = { inA, inP, landX: x, landZ: z, x, z, result: 'snow', cat: '', slid: false, side: x < 0 ? 'left' : 'right' };
-  if (onBoard(x, z)) {
-    if (Math.hypot(x, z - G.HOLE_Z) < G.CAPTURE_R) { out.result = 'hole'; out.cat = 'hole'; out.x = 0; out.z = G.HOLE_Z; return out; }
-    const [lo, hi] = ARC_SLIDE[o.arc];
-    const z2 = z + lo + (hi - lo) * rng();
-    out.slid = true;
-    if (Math.abs(x) < G.CAPTURE_R && z < G.HOLE_Z && z2 >= G.HOLE_Z - 0.05) { out.result = 'hole'; out.cat = 'hole'; out.slideIn = true; out.x = 0; out.z = G.HOLE_Z; return out; }
-    if (z2 > G.BOARD_BACK) { out.result = 'snow'; out.cat = 'airmail'; out.x = x; out.z = G.BOARD_BACK + 0.6 + rng() * 0.6; out.offBack = true; return out; }
-    out.result = 'wood'; out.cat = 'wood'; out.z = z2; return out;
+  if (Math.hypot(x, z - G.HOLE_Z) < G.CAPTURE_R) {
+    out.result = 'hole'; out.cat = 'hole'; out.x = 0; out.z = G.HOLE_Z; out.landX = 0; out.landZ = G.HOLE_Z;
+    return out;
   }
-  if (Math.abs(x) > G.HALF_W + 0.15 && z > G.BOARD_FRONT - 1 && z < G.BOARD_BACK + 1.5) out.cat = 'wide';
-  else if (z < G.BOARD_FRONT) out.cat = 'short';
+  if (onBoard(x, z)) { out.result = 'wood'; out.cat = 'wood'; return out; }
+  if (z < G.BOARD_FRONT) out.cat = 'short';
   else if (z > G.BOARD_BACK) out.cat = 'airmail';
   else out.cat = 'wide';
   return out;
@@ -62,7 +65,8 @@ function checkEnd(c, d) {
   if (d >= 21 && d - c >= 2) return { winner: 'deer', skunk: false };
   return null;
 }
-window.ElfRules = { G, resolveThrow, scoreRound, checkEnd, points, difficulty, aimGoldFor, aimGoldWidth, surfaceY };
+window.ElfRules = { G, resolveThrow, scoreRound, checkEnd, points, difficulty, aimGoldFor, goldWidths, needleToWorld, gradeNeedle, surfaceY, onBoard };
+const TS = Math.max(0.02, Math.min(1, parseFloat(new URLSearchParams(location.search).get('speed')) || 1));
 
 /* ---------------- Storage ---------------- */
 const LS = {
@@ -70,7 +74,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
-const K_REC = 'elfCornhole.record', K_MATCH = 'elfCornhole.match', K_SOUND = 'elfCornhole.sound';
+const K_REC = 'elfCornhole.record', K_MATCH = 'elfCornhole.match', K_SOUND = 'elfCornhole.sound', K_CC = 'elfCornhole.cc';
 let record = LS.get(K_REC, { w: 0, l: 0, skunksFor: 0, skunksAgainst: 0 });
 
 /* ---------------- Audio ---------------- */
@@ -177,11 +181,14 @@ const Audio_ = {
 const $ = (id) => document.getElementById(id);
 const canvas = $('game'), ctx = canvas.getContext('2d');
 const ui = {
-  sClaus: $('sClaus'), sDeer: $('sDeer'), eClaus: $('eClaus'), eDeer: $('eDeer'), round: $('roundLbl'), end: $('endLbl'), turn: $('turnLbl'),
-  caption: $('caption'), capName: $('capName'), capText: $('capText'), meters: $('meters'), aimWrap: $('aimWrap'), powWrap: $('powWrap'),
-  aimGold: $('aimGold'), powGold: $('powGold'), aimNeedle: $('aimNeedle'), powNeedle: $('powNeedle'), hint: $('hint'), pads: $('pads'), arcLbl: $('arcLbl'),
-  overlay: $('overlay'), card: $('card'), sound: $('soundBtn'), menu: $('menuBtn'),
+  sClaus: $('sClaus'), sDeer: $('sDeer'), eClaus: $('eClaus'), eDeer: $('eDeer'), turn: $('turnLbl'),
+  caption: $('caption'), capName: $('capName'), capText: $('capText'), pop: $('pop'),
+  meters: $('meters'), aimWrap: $('aimWrap'), powWrap: $('powWrap'),
+  aimGold: $('aimGold'), powGold: $('powGold'), aimNeedle: $('aimNeedle'), powNeedle: $('powNeedle'),
+  aimGrade: $('aimGrade'), powGrade: $('powGrade'), hint: $('hint'), pads: $('pads'), arcLbl: $('arcLbl'),
+  overlay: $('overlay'), card: $('card'), sound: $('soundBtn'), cc: $('ccBtn'), menu: $('menuBtn'), help: $('helpBtn'),
 };
+let ccOn = LS.get(K_CC, false);
 let W = 0, H = 0, DPR = 1;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -305,8 +312,29 @@ const ELF_STYLE = {
   twinkle:  { tunic: '#3cb371', hat: '#ff5fa2', trim: '#fff', skin: '#ffe0c4', pigtails: true },
   noodle:   { tunic: '#7ac142', hat: '#ffd84a', trim: '#d62828', skin: '#ffd2a8', tall: true },
 };
+
+const SPR = {};
+function loadSprites() {
+  ['santa', 'mrs', 'rudolph', 'blitzen', 'jingles', 'grumbles', 'twinkle', 'noodle'].forEach((n) => {
+    const im = new Image();
+    im.onload = () => { SPR[n] = im; };
+    im.src = 'sprites/' + n + '.webp';
+  });
+}
+
 /* pose: fly | lie | stand | moon. s = pixels per foot. */
 function drawElf(c, x, y, s, rot, elf, pose, t) {
+  const img = SPR[elf];
+  if (img) {
+    if (pose === 'moon') pose = 'stand';
+    const h = s * (pose === 'lie' ? 1.2 : pose === 'fly' ? 1.35 : 1.75);
+    const w = h * (img.width / img.height);
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
+    if (pose === 'lie' || pose === 'fly') c.drawImage(img, -w / 2, -h / 2, w, h);
+    else c.drawImage(img, -w / 2, -h, w, h);
+    c.restore();
+    return;
+  }
   const st = ELF_STYLE[elf] || ELF_STYLE.jingles; const u = s * 0.11; // elf ~ 1.4 ft tall in units of u (about 13u)
   c.save(); c.translate(x, y); c.rotate(rot || 0);
   const flail = pose === 'fly' ? Math.sin(t * 25) * 0.7 : 0;
@@ -358,6 +386,20 @@ function drawElf(c, x, y, s, rot, elf, pose, t) {
 
 /* ---------------- Characters ---------------- */
 function drawThrower(c, who, x, y, sc, swing, t) {
+  const img = SPR[who];
+  if (img) {
+    const bob = Math.sin(t * 3) * 3 * sc;
+    const h = (who === 'rudolph' || who === 'blitzen' ? 220 : 248) * sc;
+    const w = h * (img.width / img.height);
+    const flip = x > W * 0.6;
+    c.save();
+    c.translate(x, y + bob);
+    c.rotate((swing || 0) * (flip ? 0.18 : -0.22));
+    if (flip) c.scale(-1, 1);
+    c.drawImage(img, -w / 2, -h + 8, w, h);
+    c.restore();
+    return;
+  }
   c.save(); c.translate(x, y); c.scale(sc, sc);
   const bob = Math.sin(t * 3) * 2;
   if (who === 'santa' || who === 'mrs') {
@@ -405,7 +447,7 @@ function drawThrower(c, who, x, y, sc, swing, t) {
 const NAMES = { santa: 'Santa', mrs: 'Mrs. Claus', rudolph: 'Rudolph', blitzen: 'Blitzen' };
 const ELF_KEYS = ['jingles', 'grumbles', 'twinkle', 'noodle'];
 let M = null; // match
-let S = { phase: 'title', t: 0, stance: 0, arc: 1, aim: 0, pow: 0, aimPhase: 0, powPhase: 0, lockedA: null, lockedP: null, swing: 0, flight: null, moon: null, busy: false, diff: difficulty(0), aGold: 0, gA: 0.06, gP: 0.06, curElf: 'jingles', lastIds: [] };
+let S = { phase: 'title', t: 0, stance: 0, arc: 1, aim: 0, pow: 0, aimPhase: 0, powPhase: 0, lockedA: null, lockedP: null, swing: 0, flight: null, moon: null, busy: false, diff: difficulty(0), aGold: 0, gA: goldWidths().gA, gP: goldWidths().gP, curElf: 'jingles', lastIds: [], playerTosses: 0 };
 
 function newMatch() {
   M = { claus: 0, deer: 0, round: 1, first: 'claus', throws: [], over: null, elfBag: [] };
@@ -436,6 +478,7 @@ function pickLine(filter, preferElf) {
 function elfName(elf) { const m = Audio_.manifest; return (m && m.elves && m.elves[elf] && m.elves[elf].name) || elf; }
 let capTimer = 0;
 function showCaption(line, sx, sy) {
+  if (!ccOn || !line) return;
   ui.capName.textContent = elfName(line.elf) + ':'; ui.capText.textContent = line.text;
   const cw = Math.min(560, W * 0.88);
   const x = Math.max(cw / 2 + 6, Math.min(W - cw / 2 - 6, sx == null ? W / 2 : sx));
@@ -445,16 +488,25 @@ function showCaption(line, sx, sy) {
   clearTimeout(capTimer);
 }
 function hideCaption(delay) { clearTimeout(capTimer); capTimer = setTimeout(() => ui.caption.classList.add('hidden'), delay || 0); }
-async function say(line, sx, sy) { if (!line) return; showCaption(line, sx, sy); await Audio_.speak(line); hideCaption(300); }
+async function say(line, sx, sy) { if (!line) return; if (ccOn) showCaption(line, sx, sy); await Audio_.speak(line); hideCaption(300); }
+let popTimer = 0;
+function flashPop(text, kind, sx, sy) {
+  ui.pop.textContent = text;
+  ui.pop.className = kind || 'plus';
+  ui.pop.style.left = (sx == null ? W / 2 : sx) + 'px';
+  ui.pop.style.top = (sy == null ? H * 0.4 : sy) + 'px';
+  clearTimeout(popTimer);
+  popTimer = setTimeout(() => { ui.pop.classList.add('fade'); setTimeout(() => ui.pop.classList.add('hidden'), 280); }, 700 * TS);
+}
 
 /* ---------------- Turn flow ---------------- */
+function elfIcons(team) {
+  const r = M ? remaining(team) : 4;
+  return Array.from({ length: 4 }, (_, i) => '<i class="elfico' + (i < r ? ' on' : '') + '"></i>').join('');
+}
 function updateHUD() {
   ui.sClaus.textContent = M ? M.claus : 0; ui.sDeer.textContent = M ? M.deer : 0;
-  if (!M) return;
-  ui.round.textContent = 'Round ' + M.round;
-  ui.end.textContent = (endName(M.round) === 'santa' ? "Santa's end" : "Mrs. Claus's end");
-  const dots = (team) => { const r = remaining(team); return '●'.repeat(r) + '○'.repeat(4 - r); };
-  ui.eClaus.textContent = dots('claus'); ui.eDeer.textContent = dots('deer');
+  ui.eClaus.innerHTML = elfIcons('claus'); ui.eDeer.innerHTML = elfIcons('deer');
 }
 function currentTeam() { return teamOfThrow(M.throws.length); }
 
@@ -471,30 +523,43 @@ function startThrow() {
     recomputeGold();
     S.aimPhase = Math.random() * 4; S.powPhase = Math.random() * 4;
     S.phase = 'aim';
-    ui.turn.textContent = NAMES[playerWho()] + ' throws ' + elfName(S.curElf);
-    ui.hint.textContent = 'Tap or Space to lock AIM. Catch the gold.';
+    ui.turn.textContent = NAMES[playerWho()];
     ui.meters.classList.remove('hidden'); ui.pads.classList.remove('hidden');
     ui.aimWrap.className = 'meterwrap active'; ui.powWrap.className = 'meterwrap';
+    hideGrades();
+    const showHint = (S.playerTosses || 0) < 2;
+    ui.hint.textContent = 'Tap on gold ×2';
+    ui.hint.classList.toggle('hidden', !showHint);
     if (Math.random() < 0.3) { const l = pickLine(x => x.cat === 'pickup', S.curElf); if (l) say(l, W * 0.4, H * 0.6); }
   } else {
     S.phase = 'cpu'; S.cpuT = 0;
-    ui.turn.textContent = NAMES[deerWho()] + ' throws ' + elfName(S.curElf);
+    ui.turn.textContent = NAMES[deerWho()];
     ui.meters.classList.add('hidden'); ui.pads.classList.add('hidden');
+    hideGrades();
     if (Math.random() < 0.18) { const l = pickLine(x => x.cat === 'pickup', S.curElf); if (l) say(l, W * 0.4, H * 0.6); }
   }
   layoutMeters();
 }
 function recomputeGold() {
-  S.aGold = aimGoldFor(S.stance);
-  S.gA = aimGoldWidth(S.diff.gold, S.aGold);
-  S.gP = S.diff.gold;
+  S.aGold = G.A_GOLD;
+  const w = goldWidths();
+  S.gA = w.gA; S.gP = w.gP;
+  S.diff = { speed: S.diff.speed, gA: w.gA, gP: w.gP };
   layoutMeters();
 }
 function layoutMeters() {
   const pct = (v) => ((v + 1) / 2 * 100);
   ui.aimGold.style.left = pct(S.aGold - S.gA) + '%'; ui.aimGold.style.width = (S.gA * 100) + '%';
   ui.powGold.style.left = pct(G.P_GOLD - S.gP) + '%'; ui.powGold.style.width = (S.gP * 100) + '%';
-  ui.arcLbl.textContent = 'arc: ' + ARC_NAMES[S.arc];
+  ui.arcLbl.textContent = ARC_GLYPH[S.arc];
+}
+function hideGrades() { ui.aimGrade.classList.add('hidden'); ui.powGrade.classList.add('hidden'); }
+function placeGrade(el, value, gold, g) {
+  const label = gradeNeedle(value, gold, g);
+  el.textContent = label;
+  el.className = 'grade ' + (label === 'PERFECT' ? '' : label === 'CLOSE' ? 'close' : 'off');
+  el.style.left = ((value + 1) / 2 * 100) + '%';
+  el.classList.remove('hidden');
 }
 function tri(ph) { const f = ph - Math.floor(ph); return f < 0.5 ? -1 + 4 * f : 3 - 4 * f; }
 
@@ -502,10 +567,12 @@ function lock() {
   if (S.phase === 'aim') {
     S.lockedA = S.aim; Audio_.sfx(Math.abs(S.aim - S.aGold) <= S.gA ? 'gold' : 'lock');
     S.phase = 'power'; ui.aimWrap.className = 'meterwrap locked'; ui.powWrap.className = 'meterwrap active';
-    ui.hint.textContent = 'Tap or Space to lock DISTANCE.';
+    placeGrade(ui.aimGrade, S.lockedA, S.aGold, S.gA);
   } else if (S.phase === 'power') {
     S.lockedP = S.pow; Audio_.sfx(Math.abs(S.pow - G.P_GOLD) <= S.gP ? 'gold' : 'lock');
     ui.powWrap.className = 'meterwrap locked'; ui.pads.classList.add('hidden');
+    placeGrade(ui.powGrade, S.lockedP, G.P_GOLD, S.gP);
+    S.playerTosses = (S.playerTosses || 0) + 1;
     launch('claus', S.lockedA, S.lockedP, S.stance, S.arc);
   }
 }
@@ -513,12 +580,12 @@ function cpuThrow() {
   const who = deerWho();
   const skill = (who === 'rudolph' ? 0.40 : 0.36) + Math.min(0.08, M.deer * 0.003);
   const stance = Math.round((Math.random() * 2 - 1) * 10) / 10;
-  const aGold = aimGoldFor(stance), g = S.diff.gold;
+  const w = goldWidths();
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / 1.5; };
-  const miss = (gold, w) => { const e = Math.max(w * 1.05, Math.abs(gauss() * 0.16) + w); return gold + (Math.random() < 0.5 ? -e : e); };
-  const a = Math.random() < skill + 0.25 ? aGold + (Math.random() - 0.5) * g : miss(aGold, g);
-  const p = Math.random() < skill ? G.P_GOLD + (Math.random() - 0.5) * g : miss(G.P_GOLD, g);
-  S.aGold = aGold; S.gA = aimGoldWidth(g, aGold); S.gP = g;
+  const miss = (gold, g) => { const e = Math.max(g * 1.05, Math.abs(gauss() * 0.16) + g); return gold + (Math.random() < 0.5 ? -e : e); };
+  const a = Math.random() < skill + 0.25 ? G.A_GOLD + (Math.random() - 0.5) * w.gA : miss(G.A_GOLD, w.gA);
+  const p = Math.random() < skill ? G.P_GOLD + (Math.random() - 0.5) * w.gP : miss(G.P_GOLD, w.gP);
+  S.aGold = G.A_GOLD; S.gA = w.gA; S.gP = w.gP;
   launch('deer', Math.max(-1, Math.min(1, a)), Math.max(-1, Math.min(1, p)), stance, Math.floor(Math.random() * 3));
 }
 function launch(team, a, p, stance, arc) {
@@ -542,16 +609,17 @@ async function landed(f) {
   Audio_.sfx(r.result === 'snow' ? (onBoard(r.landX, r.landZ) ? 'wood' : 'snow') : r.result === 'hole' && !r.slideIn ? 'hole' : 'wood');
   if (r.slideIn) setTimeout(() => Audio_.sfx('hole'), 380);
   if (r.offBack) setTimeout(() => Audio_.sfx('snow'), 420);
-  M.throws.push({ team: r.team, result: r.result, x: r.x, z: r.z, elf: r.elf, cat: r.cat, who: r.who });
+  M.throws.push({ team: r.team, result: r.result, x: r.x, z: r.z, elf: r.elf, cat: r.cat, who: r.who, inA: r.inA, inP: r.inP });
   saveMatch(); updateHUD();
-  await wait(r.slid ? 650 : 300);
-  // pick the landing line
+  const sp = proj(r.x, r.result === 'snow' ? 0 : surfaceY(Math.min(28, Math.max(G.BOARD_FRONT, r.z))), r.z);
+  const pop = r.result === 'hole' ? '+3' : r.result === 'wood' ? '+1' : 'MISS';
+  flashPop(pop, r.result === 'snow' ? 'miss' : 'plus', sp.x, sp.y);
+  await wait(280);
   let cat = r.cat;
   if (r.team === 'claus' && (!r.inA || !r.inP) && r.result !== 'hole' && r.result !== 'wood' && Math.random() < 0.45) cat = 'missgold';
   let filter = (l) => l.cat === cat;
   if (cat === 'wide') filter = (l) => l.cat === 'wide' && !(/left/i.test(l.text) && r.side === 'right') && !(/right/i.test(l.text) && r.side === 'left');
   const line = pickLine(filter, r.elf);
-  const sp = proj(r.x, r.result === 'snow' ? 0 : surfaceY(Math.min(28, r.z)), r.z);
   if (line) await say(line, sp.x, sp.y);
   // heckle from an elf stuck on the board
   const nextIdx = M.throws.length;
@@ -575,7 +643,6 @@ async function heckle(target) {
   await say(line, sp.x, sp.y);
   S.moon = null;
 }
-const TS = Math.max(0.02, Math.min(1, parseFloat(new URLSearchParams(location.search).get('speed')) || 1));
 function wait(ms) { return new Promise(r => setTimeout(r, ms * TS)); }
 
 function endRound() {
@@ -583,22 +650,13 @@ function endRound() {
   const c = M.throws.filter(t => t.team === 'claus').map(t => t.result), d = M.throws.filter(t => t.team === 'deer').map(t => t.result);
   const sc = scoreRound(c, d);
   M.claus += sc.toClaus; M.deer += sc.toDeer;
-  const desc = (arr) => { const h = arr.filter(x => x === 'hole').length, w = arr.filter(x => x === 'wood').length; return `${h} in the hole, ${w} on the wood = ${h * 3 + w}`; };
   const end = checkEnd(M.claus, M.deer);
-  const who = sc.toClaus ? 'Santa & Mrs. Claus +' + sc.toClaus : sc.toDeer ? 'Reindeer +' + sc.toDeer : 'Wash. Nobody scores.';
   if (sc.toClaus) M.first = 'claus'; else if (sc.toDeer) M.first = 'deer';
-  const finishedRound = M.round;
   M.round += 1; M.throws = [];
   if (end) M.over = end;
   saveMatch(); updateHUD();
-  ui.eClaus.textContent = ''; ui.eDeer.textContent = '';
-  showCard(`<h2>End of round ${finishedRound}</h2>
-    <table><tr><td>Santa &amp; Mrs. Claus</td><td>${desc(c)}</td></tr><tr><td>Reindeer</td><td>${desc(d)}</td></tr></table>
-    <p class="big">${sc.toClaus || sc.toDeer || 0}</p><p><b>${who}</b></p>
-    <p>Score: Claus ${M.claus}, Reindeer ${M.deer}</p>
-    <button class="btn" id="contBtn">${end ? 'See result' : 'Next round'}</button>`);
-  // hold the elves on the board visible behind the card until continue
-  S.lastRound = { throws: [] };
+  const delta = sc.toClaus ? '+' + sc.toClaus : sc.toDeer ? '+' + sc.toDeer : 'WASH';
+  showCard(`<button class="flashcard" id="contBtn"><div class="big">${delta}</div><div class="sub">${M.claus} – ${M.deer}</div></button>`);
   $('contBtn').onclick = () => { hideCard(); end ? gameOver() : startThrow(); };
 }
 async function gameOver() {
@@ -607,9 +665,9 @@ async function gameOver() {
   LS.set(K_REC, record); LS.del(K_MATCH);
   const win = e.winner === 'claus';
   Audio_.sfx(win ? 'jingle' : 'sad');
-  const title = win ? (e.skunk ? 'SKUNK! Claus family wins' : 'Santa & Mrs. Claus win!') : (e.skunk ? 'Skunked by reindeer' : 'The reindeer win');
-  showCard(`<h1>${win ? '🎅' : '🦌'}</h1><h2>${title}</h2><p class="big">${M.claus} – ${M.deer}</p>
-    <p>Record on this device: <b>${record.w} W – ${record.l} L</b>${record.skunksFor || record.skunksAgainst ? `<br><span class="small">Skunks dealt ${record.skunksFor}, skunks taken ${record.skunksAgainst}</span>` : ''}</p>
+  const title = e.skunk ? (win ? 'SKUNK' : 'SKUNKED') : (win ? 'YOU WIN' : 'REINDEER WIN');
+  showCard(`<h2>${title}</h2><p class="big">${M.claus} – ${M.deer}</p>
+    <p class="small">${record.w} W – ${record.l} L</p>
     <button class="btn" id="againBtn">Play again</button> <button class="btn ghost" id="homeBtn">Title</button>`);
   $('againBtn').onclick = () => { hideCard(); newMatch(); startThrow(); };
   $('homeBtn').onclick = () => { titleScreen(); };
@@ -621,23 +679,27 @@ async function gameOver() {
 /* ---------------- Cards ---------------- */
 function showCard(html) { ui.card.innerHTML = html; ui.overlay.classList.remove('hidden'); }
 function hideCard() { ui.overlay.classList.add('hidden'); }
+function helpText() {
+  return `<h2>How to play</h2>
+    <ul class="howto">
+      <li>Tap or press <b>Space</b> once to lock <b>aim</b>, then again for <b>distance</b>. Catch the gold — that's the hole.</li>
+      <li>The marker on the board follows the needles. Where they stop is where the elf lands.</li>
+      <li>◀ ▶ shift stance. ▲ ▼ change the toss height (looks only; the needles still set the landing).</li>
+      <li>Hole 3, wood 1, snow 0. Four each, only the difference scores. First to 21, win by 2. 11–0 is a skunk.</li>
+      <li>Needles speed up as the score climbs. 🔊 sound, CC captions (off by default), C toggles captions, M toggles sound.</li>
+    </ul>
+    <button class="btn" id="helpClose">Close</button>`;
+}
 function titleScreen() {
   S.phase = 'title'; ui.meters.classList.add('hidden'); ui.pads.classList.add('hidden'); ui.turn.textContent = '';
   const saved = LS.get(K_MATCH, null);
   const canResume = saved && !saved.over && typeof saved.claus === 'number';
   showCard(`<h1>ELF CORNHOLE</h1>
-    <p>Santa and Mrs. Claus against the reindeer. You throw elves. The elves have opinions.</p>
-    <ul class="howto">
-      <li>Tap, click, or press <b>Space</b> once to lock the <b>aim</b> needle, then again for <b>distance</b>. Catch the gold sliver.</li>
-      <li><b>A / D</b> or ◀ ▶ shift your stance. <b>W / S</b> or ▲ ▼ change the arc: a flat toss slides farther on the wood, a lob sticks.</li>
-      <li>Hole 3, wood 1, snow 0. Four elves a side, only the difference scores. First to 21, win by 2. 11–0 is a skunk.</li>
-      <li>The needle speeds up and the gold shrinks as the score climbs.</li>
-    </ul>
-    <p class="small">Record on this device: ${record.w} W – ${record.l} L. Sound is ${Audio_.on ? 'on' : 'off'} (🔊 top right).</p>
+    <p>${record.w} W – ${record.l} L</p>
     ${canResume ? `<button class="btn alt" id="resumeBtn">Resume ${saved.claus}–${saved.deer}</button>` : ''}
     <button class="btn" id="playBtn">${canResume ? 'New match' : 'Play'}</button>`);
-  $('playBtn').onclick = () => { Audio_.unlock(); hideCard(); newMatch(); intro(); };
-  if (canResume) $('resumeBtn').onclick = () => { Audio_.unlock(); hideCard(); M = saved; M.throws = M.throws || []; startThrow(); };
+  $('playBtn').onclick = () => { Audio_.unlock(); hideCard(); newMatch(); S.playerTosses = 0; intro(); };
+  if (canResume) $('resumeBtn').onclick = () => { Audio_.unlock(); hideCard(); M = saved; M.throws = M.throws || []; S.playerTosses = 2; startThrow(); };
 }
 async function intro() {
   S.phase = 'intro'; updateHUD();
@@ -661,17 +723,33 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === ' ' || k === 'spacebar' || k === 'enter') {
     e.preventDefault(); Audio_.unlock();
-    if (!ui.overlay.classList.contains('hidden')) { const b = ui.card.querySelector('#contBtn, #againBtn, #resumeBtn, #playBtn'); if (b && !e.repeat) b.click(); return; }
+    if (!ui.overlay.classList.contains('hidden')) { const b = ui.card.querySelector('#contBtn, #againBtn, #resumeBtn, #playBtn, #helpClose'); if (b && !e.repeat) b.click(); return; }
     if (!e.repeat) onAction(); return;
   }
   if ('adws'.includes(k) && k.length === 1) { e.preventDefault(); nudge(k); }
   if (k === 'arrowleft') nudge('a'); if (k === 'arrowright') nudge('d'); if (k === 'arrowup') nudge('w'); if (k === 'arrowdown') nudge('s');
   if (k === 'm') toggleSound();
+  if (k === 'c') { e.preventDefault(); toggleCC(); }
+  if (k === '?' || k === 'h') { e.preventDefault(); showHelp(); }
 });
 function toggleSound() { Audio_.unlock(); Audio_.setOn(!Audio_.on); paintSound(); }
 function paintSound() { ui.sound.textContent = Audio_.on ? '🔊' : '🔇'; ui.sound.classList.toggle('off', !Audio_.on); ui.sound.setAttribute('aria-label', Audio_.on ? 'Sound on' : 'Sound off'); }
+function toggleCC() { ccOn = !ccOn; LS.set(K_CC, ccOn); paintCC(); if (!ccOn) ui.caption.classList.add('hidden'); }
+function paintCC() {
+  ui.cc.classList.toggle('off', !ccOn);
+  ui.cc.setAttribute('aria-label', ccOn ? 'Captions on' : 'Captions off');
+  ui.cc.setAttribute('aria-pressed', ccOn ? 'true' : 'false');
+}
+function showHelp() {
+  Audio_.unlock();
+  const back = S.phase;
+  showCard(helpText());
+  $('helpClose').onclick = () => { hideCard(); if (back === 'title' || back === 'over') titleScreen(); };
+}
 ui.sound.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
-ui.menu.addEventListener('click', (e) => { e.stopPropagation(); if (S.phase === 'aim' || S.phase === 'power' || S.phase === 'title' || S.phase === 'over') titleScreen(); });
+ui.cc.addEventListener('click', (e) => { e.stopPropagation(); toggleCC(); });
+ui.help.addEventListener('click', (e) => { e.stopPropagation(); showHelp(); });
+ui.menu.addEventListener('click', (e) => { e.stopPropagation(); if (S.phase === 'aim' || S.phase === 'power' || S.phase === 'title' || S.phase === 'over' || S.phase === 'cpu') titleScreen(); });
 
 /* ---------------- Render loop ---------------- */
 let last = performance.now();
@@ -700,35 +778,50 @@ function render() {
   if (!sceneCanvas) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sceneCanvas, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   for (const s of stars) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(S.t * 2 + s[3]); ctx.fillStyle = '#fff'; ctx.fillRect(s[0], s[1], s[2], s[2]); } ctx.globalAlpha = 1;
-  // elves landed beyond the board (draw behind board)
   const thrown = M ? M.throws : [];
   const flying = S.flight && S.flight.phase === 'air';
-  const curIdx = S.flight && S.flight.phase === 'down' ? thrown.length - 1 : -1;
-  const drawLanded = (t, i) => {
+  drawBoard(ctx);
+  // ghost target: aim slides it left-right on the hole; after lock, distance walks it down the lane
+  if (M && (S.phase === 'aim' || S.phase === 'power')) {
+    const a = S.lockedA != null ? S.lockedA : S.aim;
+    const pn = S.phase === 'power' ? (S.lockedP != null ? S.lockedP : S.pow) : G.P_GOLD;
+    const wld = needleToWorld(a, pn);
+    const yMark = onBoard(wld.x, wld.z) ? surfaceY(wld.z) + 0.03 : 0.03;
+    const pm = proj(wld.x, yMark, wld.z);
+    const wouldHole = (S.phase === 'aim' && Math.abs(a - S.aGold) <= S.gA) || (S.phase === 'power' && Math.abs(a - S.aGold) <= S.gA && Math.abs(pn - G.P_GOLD) <= S.gP);
+    ctx.save();
+    ctx.strokeStyle = wouldHole ? 'rgba(255,216,74,0.95)' : 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = wouldHole ? 'rgba(255,216,74,0.28)' : 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([5, 4]);
+    const rx = Math.max(7, pm.s * 0.28), ry = Math.max(3, pm.s * 0.11);
+    ctx.beginPath(); ctx.ellipse(pm.x, pm.y, rx, ry, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(pm.x - rx, pm.y); ctx.lineTo(pm.x + rx, pm.y); ctx.moveTo(pm.x, pm.y - ry); ctx.lineTo(pm.x, pm.y + ry); ctx.stroke();
+    ctx.restore();
+  }
+  const drawLanded = (t) => {
     if (t.result === 'hole') return;
-    let z = t.z, x = t.x;
-    if (i === curIdx && S.flight.res.slid) { const k = S.flight.slideT || 0; z = S.flight.res.landZ + (t.z - S.flight.res.landZ) * k; x = S.flight.res.landX + (t.x - S.flight.res.landX) * k; }
-    const y = t.result === 'wood' || (onBoard(x, z) && i === curIdx) ? surfaceY(Math.min(28, z)) : 0;
+    const x = t.x, z = t.z;
+    const y = t.result === 'wood' ? surfaceY(Math.min(G.BOARD_BACK, Math.max(G.BOARD_FRONT, z))) : 0;
     const p = proj(x, y, z);
     if (S.moon && S.moon.elf === t) {
-      const jump = Math.abs(Math.sin(S.moon.t * 7)) * p.s * 0.5 * Math.max(0, 1 - S.moon.t / 1.4);
-      drawElf(ctx, p.x, p.y - p.s * 0.42 - jump, p.s * 0.6, 0, t.elf, S.moon.moon && S.moon.t > 0.4 ? 'moon' : 'stand', S.t);
+      const jump = Math.abs(Math.sin(S.moon.t * 7)) * p.s * 0.55 * Math.max(0, 1 - S.moon.t / 1.4);
+      drawElf(ctx, p.x, p.y - jump, p.s * 0.85, 0, t.elf, S.moon.moon && S.moon.t > 0.4 ? 'moon' : 'stand', S.t);
       return;
     }
-    const rot = (t.team === 'claus' ? 1 : -1) * (Math.PI / 2 - 0.2) + (i % 3 - 1) * 0.3;
-    ctx.save(); ctx.globalAlpha = t.result === 'snow' ? 0.85 : 1;
-    drawElf(ctx, p.x, p.y - p.s * 0.08, p.s * 0.48, rot, t.elf, 'lie', S.t);
+    const rot = (t.team === 'claus' ? 1 : -1) * (Math.PI / 2 - 0.15) + (t.z * 3 % 1 - 0.5) * 0.4;
+    ctx.save(); ctx.globalAlpha = t.result === 'snow' ? 0.9 : 1;
+    drawElf(ctx, p.x, p.y - p.s * 0.04, p.s * 0.95, rot, t.elf, 'lie', S.t);
     ctx.restore();
   };
-  thrown.forEach((t, i) => { if (t.z > 28.05 && !(i === curIdx && S.flight.res.slid && (S.flight.slideT || 0) < 1)) drawLanded(t, i); });
-  drawBoard(ctx);
   // hole badges: show count of elves in hole as feet sticking out
   const inHole = thrown.filter(t => t.result === 'hole');
   if (inHole.length) {
     const hp = proj(0, surfaceY(G.HOLE_Z), G.HOLE_Z);
-    inHole.forEach((t, i) => { if (i === curIdx && false) return; ctx.save(); ctx.translate(hp.x + (i - (inHole.length - 1) / 2) * hp.s * 0.12, hp.y - hp.s * 0.02); ctx.rotate(Math.sin(S.t * 6 + i) * 0.25); ctx.fillStyle = '#2b1a0e'; ctx.beginPath(); ctx.ellipse(0, -hp.s * 0.1, hp.s * 0.05, hp.s * 0.09, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#d62828'; ctx.fillRect(-hp.s * 0.02, -hp.s * 0.05, hp.s * 0.04, hp.s * 0.06); ctx.restore(); });
+    inHole.forEach((t, i) => { ctx.save(); ctx.translate(hp.x + (i - (inHole.length - 1) / 2) * hp.s * 0.12, hp.y - hp.s * 0.02); ctx.rotate(Math.sin(S.t * 6 + i) * 0.25); ctx.fillStyle = '#2b1a0e'; ctx.beginPath(); ctx.ellipse(0, -hp.s * 0.1, hp.s * 0.05, hp.s * 0.09, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#d62828'; ctx.fillRect(-hp.s * 0.02, -hp.s * 0.05, hp.s * 0.04, hp.s * 0.06); ctx.restore(); });
   }
-  thrown.forEach((t, i) => { if (!(t.z > 28.05) || (i === curIdx && S.flight.res.slid && (S.flight.slideT || 0) < 1)) drawLanded(t, i); });
+  thrown.slice().sort((a, b) => b.z - a.z).forEach(drawLanded);
   // thrower in foreground
   const throwing = M && (S.phase === 'aim' || S.phase === 'power' || S.phase === 'cpu' || S.phase === 'flight' || S.phase === 'landed');
   if (M && S.phase !== 'title') {
@@ -743,12 +836,7 @@ function render() {
     if (S.phase === 'aim' || S.phase === 'power' || S.phase === 'cpu') {
       // elf in hand
       drawElf(ctx, tx + 64 * sc, H - 60 * sc, 90 * sc, -0.6, S.curElf, 'fly', S.t * 0.2);
-      if (team === 'claus') {
-        // aim guide line toward board
-        const aimV = S.lockedA != null ? S.lockedA : S.aim;
-        const lx = stance + aimV * G.AIM_SPAN; const p0 = proj(stance * 0.3 - 1.0, 0, 14), p1 = proj(lx, surfaceY(G.HOLE_Z), G.HOLE_Z);
-        ctx.strokeStyle = 'rgba(255,216,74,0.55)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); ctx.setLineDash([]);
-      }
+
     }
   }
   // flying elf
@@ -770,9 +858,9 @@ function render() {
 /* ---------------- Boot ---------------- */
 window.addEventListener('error', (e) => console.error('ElfCornhole error', e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('ElfCornhole rejection', e.reason));
-resize(); paintSound(); updateHUD();
+resize(); paintSound(); paintCC(); updateHUD(); loadSprites();
 Audio_.loadManifest().then(m => { LINES = m.lines || []; });
 titleScreen();
 requestAnimationFrame(frame);
-window.__elf = { S: () => S, M: () => M, lock, nudge, Audio: Audio_, startThrow, newMatch, endRound, checkEnd, setMatch: (m) => { M = m; } };
+window.__elf = { S: () => S, M: () => M, lock, nudge, Audio: Audio_, startThrow, newMatch, endRound, checkEnd, setMatch: (m) => { M = m; }, SPR, cc: () => ccOn, setCC: (v) => { ccOn = !!v; LS.set(K_CC, ccOn); paintCC(); } };
 })();

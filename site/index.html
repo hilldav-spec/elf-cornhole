@@ -13,30 +13,37 @@
 <div id="app">
   <canvas id="game"></canvas>
 
-  <div id="hud">
-    <div class="team claus"><span class="tname">Santa &amp; Mrs. Claus</span><span class="score" id="sClaus">0</span><span class="elves" id="eClaus"></span></div>
-    <div class="mid"><div id="roundLbl">Round 1</div><div id="endLbl">Santa's end</div></div>
-    <div class="team deer"><span class="tname">Reindeer</span><span class="score" id="sDeer">0</span><span class="elves" id="eDeer"></span></div>
+  <div id="leftTools">
+    <button id="menuBtn" class="iconbtn" aria-label="Menu" title="Menu">☰</button>
+    <button id="helpBtn" class="iconbtn" aria-label="How to play" title="How to play">?</button>
   </div>
 
-  <button id="soundBtn" class="iconbtn" aria-label="Sound on" title="Sound on/off">🔊</button>
-  <button id="menuBtn" class="iconbtn" aria-label="Menu" title="Menu">☰</button>
+  <div id="hud">
+    <div class="team claus"><span class="score" id="sClaus">0</span><span class="elves" id="eClaus"></span></div>
+    <div id="turnLbl"></div>
+    <div class="team deer"><span class="score" id="sDeer">0</span><span class="elves" id="eDeer"></span></div>
+  </div>
 
-  <div id="turnLbl"></div>
+  <div id="rightTools">
+    <button id="ccBtn" class="iconbtn off" aria-label="Captions off" title="Captions" aria-pressed="false">CC</button>
+    <button id="soundBtn" class="iconbtn" aria-label="Sound on" title="Sound on/off">🔊</button>
+  </div>
+
   <div id="caption" class="hidden"><b id="capName"></b><span id="capText"></span></div>
+  <div id="pop" class="hidden"></div>
 
-  <div id="meters">
-    <div class="meterwrap" id="aimWrap"><div class="mlabel">AIM</div><div class="meter" id="aimMeter"><div class="gold" id="aimGold"></div><div class="needle" id="aimNeedle"></div></div></div>
-    <div class="meterwrap" id="powWrap"><div class="mlabel">DISTANCE</div><div class="meter" id="powMeter"><div class="gold" id="powGold"></div><div class="needle" id="powNeedle"></div></div></div>
-    <div id="hint">Tap to lock aim</div>
+  <div id="meters" class="hidden">
+    <div class="meterwrap" id="aimWrap"><div class="mlabel">AIM</div><div class="meter" id="aimMeter"><div class="gold" id="aimGold"></div><div class="needle" id="aimNeedle"></div><div class="grade hidden" id="aimGrade"></div></div></div>
+    <div class="meterwrap" id="powWrap"><div class="mlabel">DIST</div><div class="meter" id="powMeter"><div class="gold" id="powGold"></div><div class="needle" id="powNeedle"></div><div class="grade hidden" id="powGrade"></div></div></div>
+    <div id="hint" class="hidden">Tap on gold ×2</div>
   </div>
 
   <div id="pads">
-    <div class="pad left"><button data-k="a" aria-label="Step left">◀</button><button data-k="d" aria-label="Step right">▶</button><div class="padlbl">stance</div></div>
-    <div class="pad right"><button data-k="w" aria-label="Higher lob">▲</button><button data-k="s" aria-label="Flatter throw">▼</button><div class="padlbl" id="arcLbl">arc: medium</div></div>
+    <div class="pad left"><button data-k="a" aria-label="Step left">◀</button><button data-k="d" aria-label="Step right">▶</button></div>
+    <div class="pad right"><button data-k="w" aria-label="Higher lob">▲</button><button data-k="s" aria-label="Flatter throw">▼</button><div class="padlbl" id="arcLbl">⌒</div></div>
   </div>
 
-  <div id="overlay">
+  <div id="overlay" class="hidden">
     <div class="card" id="card"></div>
   </div>
 </div>
